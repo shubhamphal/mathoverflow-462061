@@ -1,0 +1,158 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Coproduct Injections of Heyting Algebras Need Have Neither Left Nor Right Adjoints (MathOverflow 462061)"
+  description: >-
+    Unconditional, universe-polymorphic Lean 4 simultaneous negative resolution
+    of both halves (left adjoint and right adjoint, and hence openness of the
+    dual Esakia product projection) of MathOverflow question 462061 (asked by
+    user713327, Do coproducts injections of Heyting algebras have left and right
+    adjoints?, January 12, 2024), with companion AMS LaTeX paper in
+    paper/mathoverflow_462061.tex. Constructs, in every universe u, an explicit
+    pair of countable, two-generated Heyting algebras A, B in HeytAlg.{u} with a
+    surjective Heyting algebra homomorphism q : A -> B such that A and B admit a
+    colimit binary cofan in HeytAlg.{u} and, for every colimit binary cofan c of
+    A and B, the first injection c.inl : A -> c.pt admits neither a left adjoint
+    nor a right adjoint as a Galois connection.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.LO", "math.CT"]
+  msc2020: ["06D20", "03B20", "03G25", "18A30", "18A40"]
+
+sources:
+  - title: "Coproduct Injections of Heyting Algebras Need Have Neither Left Nor Right Adjoints"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_462061.tex"
+    relationship: "other"
+    note: "Original simultaneous two-sided negative resolution of MathOverflow 462061 via an explicit countable two-generated Rieger-Nishimura extension and closed non-open upset restriction, formalized across arbitrary universes in Lean 4 with companion AMS LaTeX paper (paper/mathoverflow_462061.tex, paper/mathoverflow_462061.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Do coproducts injections of Heyting algebras have left and right adjoints?"
+    authors:
+      - "user713327"
+    id: "https://mathoverflow.net/questions/462061"
+    type: "online-post"
+    location: "MathOverflow question 462061 (asked January 12, 2024)"
+    relationship: "background"
+    note: "Poses the open question whether, for arbitrary Heyting algebras A and B with binary coproduct A + B in the category of Heyting algebras, the canonical injection A -> A + B always has a left adjoint and a right adjoint (and whether the dual projection of Esakia spaces is always open)."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "On an interpretation of second order quantification in first order intuitionistic propositional logic"
+    authors:
+      - "Andrew M. Pitts"
+    type: "paper"
+    location: "Journal of Symbolic Logic 57 (1992), no. 1, 33-52 (doi:10.2307/2275175)"
+    relationship: "background"
+    note: "Establishes uniform interpolation for intuitionistic propositional logic, implying that A -> A + B admits both left and right adjoints whenever B is a finitely presented Heyting algebra."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "An open mapping theorem for finitely copresented Esakia spaces"
+    authors:
+      - "Sam van Gool"
+      - "Luca Reggio"
+    type: "paper"
+    location: "Topology and its Applications 240 (2018), 69-77 (doi:10.1016/j.topol.2018.03.006)"
+    relationship: "background"
+    note: "Proves via Esakia duality that continuous p-morphisms between finitely copresented Esakia spaces are open, giving a duality-theoretic proof of adjoint existence for finitely presented factors."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On formulas of one variable in intuitionistic propositional calculus"
+    authors:
+      - "Iwao Nishimura"
+    type: "paper"
+    location: "Journal of Symbolic Logic 25 (1960), no. 4, 327-331 (doi:10.2307/2963526)"
+    relationship: "background"
+    note: "Characterizes the free one-generator Heyting algebra and its inductive sequence of one-variable formulas (the Rieger-Nishimura lattice), used to build our two-variable separation formulas."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Heyting Algebras: Duality Theory"
+    authors:
+      - "Leo Esakia"
+    type: "book"
+    location: "Trends in Logic, Vol. 50, Springer, Cham, 2019 (doi:10.1007/978-3-030-12096-2)"
+    relationship: "background"
+    note: "Standard monograph on Esakia duality between Heyting algebras and Esakia spaces, relating openness of continuous p-morphisms to left and right adjoints of Heyting algebra homomorphisms."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+environment:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  dependencies:
+    - name: "mathlib"
+      url: "https://github.com/leanprover-community/mathlib4"
+      revision: "v4.35.0-rc2"
+
+entry_points:
+  - module: "Challenge"
+    role: "statement"
+    note: "Concise, human-auditable statement module (56 lines, zero custom definitions) stating both exported universe-polymorphic theorems solely in terms of standard Mathlib declarations."
+  - module: "Solution"
+    role: "main-theorem"
+    note: "Entry point re-exporting Mathoverflow462061 for mechanical verification against Challenge by lake comparator."
+  - module: "Mathoverflow462061"
+    role: "main-theorem"
+    note: "Complete self-contained universe-polymorphic formalization (1,749 lines) over two Mathlib imports proving exists_two_generated_coproduct_inl_no_left_no_right_adjoint and mathoverflow_462061."
+
+assumptions:
+  sorry_count: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing counterexample construction via Esakia frames and Rieger-Nishimura formulas, universe-polymorphic Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 40 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 462061 (user713327, January 12, 2024); formalized directly over two Mathlib imports without custom public definitions, sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents constructed the countable two-generated counterexample (A, B) and Rieger-Nishimura separation formulas, wrote Mathoverflow462061.lean, and prepared paper/mathoverflow_462061.tex."
+
+fidelity:
+  divergences: >-
+    None. Both exported theorems are stated directly in Mathlib's bundled
+    category HeytAlg.{u} of Heyting algebras and Heyting algebra homomorphisms
+    for an arbitrary universe u, using CategoryTheory.Limits.BinaryCofan,
+    CategoryTheory.Limits.IsColimit, and GaloisConnection with zero custom
+    public definitions. The theorem
+    exists_two_generated_coproduct_inl_no_left_no_right_adjoint establishes the
+    existence of a colimit binary cofan of countable, two-generated Heyting
+    algebras A, B (linked by a surjective morphism q : A -> B) and proves that
+    for every colimit binary cofan c of A and B, c.inl has neither a left
+    adjoint nor a right adjoint, resolving both halves of MathOverflow 462061
+    negatively at once.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across both exported universe-polymorphic theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, zero custom public definitions, depending solely on propext, Classical.choice, and Quot.sound), independent computational verification of the Rieger-Nishimura and separation truth sets, and programmatic declaration-level alignment and citation verification against paper/mathoverflow_462061.tex."
+
+alignment:
+  namespace: "Mathoverflow462061"
+  statements:
+    - source: "Theorem 1.2 (paper/mathoverflow_462061.tex); simultaneous failure of left and right adjoints for countable two-generated Heyting algebras"
+      lean: "Mathoverflow462061.exists_two_generated_coproduct_inl_no_left_no_right_adjoint"
+      module: "Mathoverflow462061"
+      status: "proved"
+      note: "Constructs countable, two-generated Heyting algebras A, B in HeytAlg.{u} with a surjective morphism q : A -> B and a colimit binary cofan such that for every colimit binary cofan c of A and B, c.inl admits neither a left adjoint nor a right adjoint."
+    - source: "Corollary 1.3 (paper/mathoverflow_462061.tex); MathOverflow question 462061 (user713327, 2024)"
+      lean: "Mathoverflow462061.mathoverflow_462061"
+      module: "Mathoverflow462061"
+      status: "proved"
+      note: "Universe-polymorphic negative resolution of MathOverflow question 462061 in HeytAlg.{u}."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem posed by user713327 on MathOverflow (question 462061, January 12, 2024)."

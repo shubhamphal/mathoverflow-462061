@@ -1,0 +1,1167 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\emergencystretch=1.5em
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{question}[theorem]{Question}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\HeytAlg}{\mathbf{HeytAlg}}
+\newcommand{\Esa}{\mathbf{Esa}}
+\newcommand{\IPC}{\mathsf{IPC}}
+\newcommand{\RN}{\mathrm{RN}}
+\newcommand{\ClopUp}{\mathrm{ClopUp}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\Lift}{\mathrm{Lift}}
+\newcommand{\inl}{\mathrm{inl}}
+\newcommand{\inr}{\mathrm{inr}}
+\newcommand{\ev}{\mathrm{ev}}
+\newcommand{\lb}{[\mkern-2.4mu[}
+\newcommand{\rb}{]\mkern-2.4mu]}
+\newcommand{\lu}{\_\allowbreak}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Coproduct Injections of Heyting Algebras Without Adjoints]{Coproduct
+  Injections of Heyting Algebras Need Have Neither Left Nor Right Adjoints}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 06D20; Secondary 03B20, 03G25, 18A30, 18A40}
+\keywords{Heyting algebra, binary coproduct, Galois connection, left adjoint,
+  right adjoint, Esakia duality, open projection, Rieger--Nishimura lattice,
+  uniform interpolation}
+
+\begin{document}
+
+\begin{abstract}
+By Pitts's uniform interpolation theorem for intuitionistic propositional
+logic (1992) and the open mapping theorem of van~Gool and Reggio (2018), for
+every Heyting algebra $A$ and every finitely presented Heyting algebra $B$,
+the canonical coproduct injection $\iota_A \colon A \to A + B$ in the category
+$\HeytAlg$ of Heyting algebras possesses both a left adjoint and a right
+adjoint as a monotone map, and its dual projection of Esakia spaces is open.
+Answering MathOverflow question~462061 (posed by \texttt{user713327} in
+January~2024), we prove that both adjoints can fail simultaneously when $B$ is
+finitely generated rather than finitely presented. We construct an explicit
+pair of countable, two-generated Heyting algebras $A$ and $B$, together with a
+surjective Heyting algebra homomorphism $q \colon A \twoheadrightarrow B$,
+such that for every colimit binary cofan $(C, \iota_A, \iota_B)$ of $A$ and
+$B$ in $\HeytAlg$, the first injection $\iota_A \colon A \to C$ has neither a
+left adjoint nor a right adjoint. In particular, the dual projection
+$X(A) \times_{\Esa} X(B) \to X(A)$ of the categorical product in the category
+of Esakia spaces fails to be an open map. The proof is self-contained and
+elementary, combining explicit Rieger--Nishimura separation formulas on a
+countable Esakia frame with the universal property of the coproduct and
+requiring no external duality machinery. All results are formally verified in
+Lean~4 with Mathlib, universe-polymorphically in $\HeytAlg_u$ for every
+universe~$u$, using only the standard foundational axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Background and problem statement}\label{subsec:background}
+
+In 1992, Pitts~\cite{Pitts92} established uniform interpolation for the
+intuitionistic propositional calculus $\IPC$: for every propositional formula
+$\varphi(\bar{p}, q)$ there exist formulas $\exists q\,\varphi(\bar{p})$ and
+$\forall q\,\varphi(\bar{p})$ in the variables $\bar{p}$ alone such that for
+all formulas $\psi(\bar{p})$,
+\[
+  \varphi(\bar{p}, q) \vdash_{\IPC} \psi(\bar{p})
+    \iff \exists q\,\varphi(\bar{p}) \vdash_{\IPC} \psi(\bar{p})
+  \quad\text{and}\quad
+  \psi(\bar{p}) \vdash_{\IPC} \varphi(\bar{p}, q)
+    \iff \psi(\bar{p}) \vdash_{\IPC} \forall q\,\varphi(\bar{p}).
+\]
+Translated into the category $\HeytAlg$ of Heyting algebras and Heyting
+algebra homomorphisms (see \cite[Section~6]{Pitts92},
+\cite{Ghilardi95,Ghilardi02}, and the survey~\cite{vanGool26}), uniform
+interpolation asserts that for every finitely presented Heyting algebra $B$
+and every Heyting algebra $A$, the canonical first injection
+$\iota_A \colon A \to A + B$ into the binary coproduct $A + B$ admits both a
+left adjoint $\ell \colon A + B \to A$ and a right adjoint
+$r \colon A + B \to A$ in the order-theoretic sense (Galois connections
+$\ell \dashv \iota_A$ and $\iota_A \dashv r$):
+\[
+  \ell(x) \le a \iff x \le \iota_A(a),
+  \qquad
+  \iota_A(a) \le x \iff a \le r(x)
+  \qquad (a \in A,\; x \in A + B).
+\]
+
+Under Esakia duality~\cite{Esakia74,Esakia19} between $\HeytAlg$ and the
+category $\Esa$ of Esakia spaces and continuous $p$-morphisms, binary
+coproducts $A + B$ correspond to categorical products
+$X(A) \times_{\Esa} X(B)$. Unlike the underlying Cartesian product of
+Priestley spaces (which is an Esakia space dual to the coproduct of bounded
+distributive lattices rather than the categorical product in $\Esa$), the
+categorical product $X(A) \times_{\Esa} X(B)$ classifies
+bisimulation-compatible pairs of rooted cones and can be realized as a
+projective limit of restricted Vietoris hyperspaces~\cite{Almeida24}. Whenever
+the first projection $\pi_A \colon X(A) \times_{\Esa} X(B) \to X(A)$ is an
+open continuous map, its dual homomorphism $\iota_A = \pi_A^{-1}$
+automatically admits both a left adjoint $W \mapsto \pi_A(W)$ and a right
+adjoint $W \mapsto X(A) \setminus {\downarrow}\pi_A(W^{\mathrm{c}})$, because
+in every Esakia space the downward closure of a clopen subset is clopen.
+Indeed, van~Gool and Reggio~\cite{vanGool18} gave a purely duality-theoretic
+proof that every continuous $p$-morphism between finitely copresented Esakia
+spaces is open, a condition strictly stronger in general than the existence of
+both adjoints (see \cite[Example~2.4]{vanGool18}).
+
+In contrast to the category of complete Heyting algebras, where binary
+coproducts need not even exist~\cite{Bezhanishvili24}, every pair of objects
+in the variety $\HeytAlg$ has a binary coproduct, and coproduct injections
+over a common subalgebra are injective by Maksimova's amalgamation
+theorem~\cite{Maksimova77}. On January~12, 2024, \texttt{user713327} posed the
+following question on MathOverflow~\cite{user713327}.
+
+\begin{question}[{\texttt{user713327}~\cite{user713327}}]\label{q:mo}
+Given two Heyting algebras $A$ and $B$, let $A + B$ be their coproduct in the
+category of Heyting algebras. Does the canonical inclusion $A \to A + B$
+always have a left adjoint and a right adjoint (and is the dual map of Esakia
+spaces always open)?
+\end{question}
+
+As noted in~\cite{user713327}, the class $\mathcal{G}$ of Heyting algebras $B$
+such that $\iota_A \colon A \to A + B$ possesses both adjoints for every
+Heyting algebra $A$ is remarkably wide: beyond all finitely presented Heyting
+algebras, $\mathcal{G}$ contains every free Heyting algebra over a bounded
+distributive lattice, every finite Heyting algebra, and every linear
+(G\"odel--Dummett) Heyting algebra satisfying
+$(x \Rightarrow y) \vee (y \Rightarrow x) = \top$. Moreover, $\mathcal{G}$ is
+closed under sub-Heyting algebras and arbitrary direct products, and therefore
+also contains all Boolean algebras and all profinite Heyting algebras (see
+also~\cite{Bezhanishvili17} for locally finite reducts and profinite
+constructions). Any counterexample factor $B$ must consequently escape the
+closure of finite, linear, and finitely presented Heyting algebras under
+subalgebras and arbitrary direct products.
+
+\subsection{Main results}\label{subsec:main}
+
+We resolve Question~\ref{q:mo} negatively in both directions simultaneously,
+showing that the obstruction already arises among countable, two-generated
+Heyting algebras (hence among quotients of the free Heyting algebra on two
+generators, sharpening the boundary between finitely presented and finitely
+generated factors). Throughout, for a universe $u$, $\HeytAlg_u$ denotes the
+category of Heyting algebras in universe~$u$ and Heyting algebra
+homomorphisms.
+
+\begin{theorem}[Simultaneous failure of left and right adjoints]\label{thm:main}
+In every universe $u$, there exist countable, two-generated Heyting algebras
+$A, B \in \HeytAlg_u$ and a surjective Heyting algebra homomorphism
+$q \colon A \twoheadrightarrow B$ with the following properties:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item The pair $(A, B)$ admits a colimit binary cofan in $\HeytAlg_u$.
+  \item For every colimit binary cofan $(C, \iota_A, \iota_B)$ of $A$ and $B$
+    in $\HeytAlg_u$, the first injection $\iota_A \colon A \to C$ has no left
+    adjoint: there is no map $\ell \colon C \to A$ satisfying
+    $\ell(x) \le a \iff x \le \iota_A(a)$ for all $x \in C$ and $a \in A$.
+  \item For every colimit binary cofan $(C, \iota_A, \iota_B)$ of $A$ and $B$
+    in $\HeytAlg_u$, the first injection $\iota_A \colon A \to C$ has no right
+    adjoint: there is no map $r \colon C \to A$ satisfying
+    $\iota_A(a) \le x \iff a \le r(x)$ for all $a \in A$ and $x \in C$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Negative answer to Question~\ref{q:mo}]\label{cor:mo}
+In every universe $u$, it is not the case that for all Heyting algebras
+$A, B \in \HeytAlg_u$ and every colimit binary cofan $(C, \iota_A, \iota_B)$
+of $A$ and $B$, the first injection $\iota_A \colon A \to C$ admits both a
+left adjoint and a right adjoint. In particular, the first projection
+$\pi_A \colon X(A) \times_{\Esa} X(B) \to X(A)$ of a categorical product in
+$\Esa$ is not in general an open map.
+\end{corollary}
+
+In Lean~4, Theorem~\ref{thm:main} and Corollary~\ref{cor:mo} are formalized in
+the namespace \texttt{Mathoverflow462061} of \texttt{Mathoverflow462061.lean}
+as the exported theorems
+\leandecl{exists\lu{}two\lu{}generated\lu{}coproduct\lu{}inl\lu{}no\lu{}left\lu{}no\lu{}right\lu{}adjoint}{1675}
+and \leandecl{mathoverflow\lu{}462061}{1722}; see Section~\ref{sec:lean} for a
+complete account of the formalization.
+
+\subsection{Geometric idea and algebraic distillation}\label{subsec:overview}
+
+Our construction originates from a bisimulation picture in Esakia duality and
+then reduces to a short, self-contained algebraic proof that never needs to
+construct an Esakia product or invoke duality theorems.
+
+Let $X$ be a countable Esakia space whose Heyting algebra $A = \ClopUp(X)$ of
+clopen upsets is generated by two elements $P_1, P_2$, and let
+$Y \subseteq X$ be a closed upset with $B = \ClopUp(Y)$ and restricted
+generators $Q_i = P_i \cap Y$ ($i = 1, 2$). In any binary coproduct $C$ of $A$
+and $B$, consider the synchronization element
+\[
+  w := \bigl(\iota_A(P_1) \Leftrightarrow \iota_B(Q_1)\bigr) \wedge
+       \bigl(\iota_A(P_2) \Leftrightarrow \iota_B(Q_2)\bigr),
+\]
+where $u \Leftrightarrow v := (u \Rightarrow v) \wedge (v \Rightarrow u)$. In
+the dual product $Z = X \times_{\Esa} Y$, a point $z \in Z$ lies in the clopen
+upset determined by $w$ precisely when the rooted cones above
+$\pi_X(z) \in X$ and $\pi_Y(z) \in Y$ are $(P_1, P_2)$-bisimilar. Because
+$P_1$ and $P_2$ generate $\ClopUp(X)$ and $Y$ is an upset of $X$, this forces
+$\pi_X(z) = \pi_Y(z) \in Y$, so the projected image of that clopen upset is
+the closed upset $Y \subseteq X$.
+
+To make $Y$ non-open while preserving two-generation, we build $X$ from the
+one-generator Rieger--Nishimura frame
+$R_1 = \{w_n : n \in \N\} \cup \{w_\infty\}$~\cite{Nishimura60,Rieger49} by
+adjoining an isolated maximal marker $c$ (with $P_1 = \{w_1\}$ and
+$P_2 = \{c\}$), a countable antichain of isolated minimal points
+$\{z_k : k \in \N\}$ whose strict upsets are
+$\{c\} \cup {\uparrow}_{R_1}(w_{k+3})$, and one minimal limit point
+$z_\infty = \lim_{k \to \infty} z_k$ whose strict upset is
+$U_* := R_1 \cup \{c\}$. Deleting the even-indexed minimal points produces the
+closed upset $Y := X \setminus \{z_{2t} : t \in \N\}$, which is not open at
+$z_\infty \in Y$.
+
+Algebraically, only two ingredients enter the verification:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item Using the Rieger--Nishimura formulas $r_{2(k+3)-1}$ and
+    $r_{2(k+3)}$ in $\mathsf{p}_1$, we write down a two-variable formula
+    $\theta_k$ whose truth set in $A$ is the co-singleton clopen upset
+    $U^{(k)} := X \setminus \{z_k\}$ and whose truth set in $B$ for even
+    $k = 2t$ is therefore $Y = \top_B$. Heyting congruence yields
+    $w \le \iota_A(U^{(2t)})$ for all $t \in \N$. Conversely, applying the
+    universal morphism $h \colon C \to B$ extending $q \colon A \to B$ and
+    $\id_B \colon B \to B$ maps $w$ to $\top_B$ and shows that
+    $w \le \iota_A(U)$ forces $Y \subseteq U$. Since no clopen upset
+    $U_0 \supseteq Y$ can omit $z_{2M}$ for all large $M$, $\ell(w)$ cannot
+    exist.
+  \item On the same pair $(A, B)$, setting $w' := w \Rightarrow \iota_A(U_*)$
+    and $V_{(k)} := U_* \cup \{z_k\} \in A$, minimality of $z_k$ gives
+    $V_{(k)} \Rightarrow_X U_* = U^{(k)}$. By Heyting adjunction,
+    $w \le \iota_A(U^{(2t)})$ rearranges to $\iota_A(V_{(2t)}) \le w'$ for
+    every $t \in \N$. Any candidate $V_0 = r(w')$ must contain all $z_{2t}$,
+    hence $z_\infty \in V_0$ by closedness at $z_\infty$; yet
+    $\iota_A(V_0) \le w'$ gives $w \le \iota_A(V_0 \Rightarrow_X U_*)$, hence
+    $z_\infty \in Y \subseteq (V_0 \Rightarrow_X U_*)$ and $z_\infty \in U_*$,
+    a contradiction.
+\end{enumerate}
+
+\begin{remark}\label{rem:escape}
+The pair $(A, B)$ escapes every positive closure property of the class
+$\mathcal{G}$ above: although $B$ is countable and two-generated, deleting the
+infinite family $\{z_{2t} : t \in \N\}$ enforces the infinitely many relations
+$\theta_{2t}(\mathsf{p}_1, \mathsf{p}_2) = \top$, so $B$ is not finitely
+presented, and the infinite ascending Rieger--Nishimura ladder above
+$w_\infty$ prevents $B$ from being profinite, linear, or embeddable in a
+direct product of finite or linear Heyting algebras. Moreover, since
+$q \colon A \twoheadrightarrow B$ is surjective, the obstruction persists even
+when $B$ is a homomorphic image of $A$ (and symmetrically the second injection
+$\iota_B \colon B \to B + A$ also has neither adjoint).
+\end{remark}
+
+\section{\texorpdfstring{The Ordered Space $(X, \preceq)$ and the Heyting Algebras $A_0$ and $B_0$}{The Ordered Space and the Heyting Algebras A0 and B0}}\label{sec:space}
+
+\subsection{\texorpdfstring{The poset $(X, \preceq)$ and its closed upset $Y$}{The poset X and its closed upset Y}}\label{subsec:poset}
+
+\begin{definition}[Rieger--Nishimura order]\label{def:rnle}
+Define a binary relation $\preceq_{\RN}$ on $\N$ (\leandecl{rnLe}{72}) by
+setting $n \preceq_{\RN} j$ if and only if
+\[
+  n = j,
+  \qquad\text{or}\qquad
+  (n = 2 \text{ and } j = 1),
+  \qquad\text{or}\qquad
+  (n \ge 3 \text{ and } j + 2 \le n).
+\]
+\end{definition}
+
+\begin{lemma}\label{lem:rnle}
+The relation $\preceq_{\RN}$ is a partial order on $\N$.
+\end{lemma}
+
+\begin{proof}
+Reflexivity (\leandecl{rnLe\lu{}refl}{75}) is immediate from the clause
+$n = j$. Write $n \prec_{\RN} j$ when $n \preceq_{\RN} j$ and $n \ne j$. Every
+pair with $n \prec_{\RN} j$ satisfies $j < n$, so $n \preceq_{\RN} j$ and
+$j \preceq_{\RN} n$ imply $n = j$ (\leandecl{rnLe\lu{}antisymm}{78}). For
+transitivity (\leandecl{rnLe\lu{}trans}{81}), assume $a \prec_{\RN} b$ and
+$b \prec_{\RN} d$. Since neither $0$ nor $1$ has a strict upper bound under
+$\preceq_{\RN}$, we have $b \ge 2$ and $d < b$. Because $b \ge 2$ rules out
+$(a, b) = (2, 1)$, the hypothesis $a \prec_{\RN} b$ yields $a \ge 3$ and
+$b + 2 \le a$; hence $d + 2 < b + 2 \le a$, so $a \preceq_{\RN} d$.
+\end{proof}
+
+\begin{definition}[The ordered set $X$ and subset $Y$]\label{def:pt}
+Let $X$ (\leandecl{Pt}{64}) be the disjoint union
+\[
+  X := \{w_n : n \in \N\} \sqcup \{w_\infty\} \sqcup \{c\}
+       \sqcup \{z_k : k \in \N\} \sqcup \{z_\infty\},
+\]
+and write $R_1 := \{w_n : n \in \N\} \cup \{w_\infty\} \subseteq X$. Define a
+binary relation $\preceq$ on $X$ (\leandecl{ptLe}{85}) as the unique relation
+given by:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item $w_n \preceq w_j \iff n \preceq_{\RN} j$ for all $n, j \in \N$;
+  \item $w_\infty \preceq w_\infty$ and $w_\infty \preceq w_j$ for all
+    $j \in \N$;
+  \item $c \preceq c$;
+  \item $z_k \preceq z_l \iff k = l$, $z_k \preceq c$, and
+    $z_k \preceq w_j \iff k + 3 \preceq_{\RN} j$ for all $k, l, j \in \N$;
+  \item $z_\infty \preceq z_\infty$, $z_\infty \preceq c$,
+    $z_\infty \preceq w_\infty$, and $z_\infty \preceq w_j$ for all
+    $j \in \N$;
+  \item no other pairs of elements of $X$ satisfy $x \preceq y$.
+\end{enumerate}
+Define the subset $Y \subseteq X$ (\leandecl{inY}{120}) by
+\[
+  Y := X \setminus \{z_k : k \in \N,\; k \equiv 0 \pmod{2}\}
+     = R_1 \cup \{c\}
+       \cup \{z_k : k \in \N,\; k \equiv 1 \pmod{2}\}
+       \cup \{z_\infty\}.
+\]
+\end{definition}
+
+The shift $m = k + 3$ attaches $z_0, z_1, z_2, \dots$ to the uniform portion
+$w_3, w_4, w_5, \dots$ of the Rieger--Nishimura ladder (where
+$m \preceq_{\RN} j$ means $j \le m - 2$ or $j = m$), while $Y$ retains
+$z_1, z_3, z_5, \dots$ and deletes $z_0, z_2, z_4, \dots$.
+
+\begin{lemma}\label{lem:pt-poset}
+The pair $(X, \preceq)$ is a partially ordered set, the points $z_k$
+\textup{(}$k \in \N$\textup{)} and $z_\infty$ are $\preceq$-minimal, and $Y$
+is an upset of $(X, \preceq)$ \textup{(}if $x \in Y$ and $x \preceq y$, then
+$y \in Y$\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Reflexivity (\leandecl{ptLe\lu{}refl}{99}) follows directly from
+Lemma~\ref{lem:rnle} and clauses (1)--(5). For antisymmetry
+(\leandecl{ptLe\lu{}antisymm}{104}), distinct sorts are oriented strictly along
+$\{z_k\} \to \{c\} \cup \{w_j\}$, $\{z_\infty\} \to \{c\} \cup R_1$, and
+$\{w_\infty\} \to \{w_j\}$ with no reverse arrows, whereas within $\{w_n\}$
+and $\{z_k\}$ antisymmetry follows from Lemma~\ref{lem:rnle} and clause~(4).
+For transitivity (\leandecl{ptLe\lu{}trans}{112}), suppose $x \preceq y$ and
+$y \preceq d$ with $x \ne y$ and $y \ne d$:
+\begin{itemize}[leftmargin=1.8em]
+  \item If $x = w_n$, then $y = w_j$ and $d = w_i$ with
+    $n \preceq_{\RN} j \preceq_{\RN} i$, so $w_n \preceq w_i$ by
+    Lemma~\ref{lem:rnle}.
+  \item If $x = w_\infty$, then $y = w_j$, forcing $d = w_i$, and
+    $w_\infty \preceq w_i$.
+  \item The case $x = c$ is vacuous since $c$ is maximal.
+  \item If $x = z_k$, then $y \ne c$ (as $c$ is maximal), so $y = w_j$ with
+    $k + 3 \preceq_{\RN} j$ and $d = w_i$ with $j \preceq_{\RN} i$; thus
+    $k + 3 \preceq_{\RN} i$ by Lemma~\ref{lem:rnle}, giving
+    $z_k \preceq w_i$.
+  \item If $x = z_\infty$, then $y \in \{c\} \cup R_1$, whence
+    $d \in \{c\} \cup R_1$ and $z_\infty \preceq d$.
+\end{itemize}
+By clauses (1)--(6), $x \preceq z_k$ forces $x = z_k$ and
+$x \preceq z_\infty$ forces $x = z_\infty$, proving minimality. Hence if
+$x \in Y$ and $x \preceq y$, either $y = z_l$ (forcing $x = z_l \in Y$) or
+$y \notin \{z_l : l \in \N\}$ (giving $y \in Y$ directly), so $Y$ is an upset
+(\leandecl{inY\lu{}upward}{124}).
+\end{proof}
+
+\subsection{Clopen upsets and Heyting algebra structure}\label{subsec:clopup}
+
+Endow $X$ with the topology in which $c$, each $w_n$ ($n \in \N$), and each
+$z_k$ ($k \in \N$) are isolated, basic open neighborhoods of $w_\infty$ are
+$\{w_\infty\} \cup \{w_n : n \ge N\}$ ($N \in \N$), and basic open
+neighborhoods of $z_\infty$ are $\{z_\infty\} \cup \{z_k : k \ge M\}$
+($M \in \N$). To avoid any topological prerequisites, we record clopenness
+combinatorially: a subset $S \subseteq X$ is \emph{clopen in $X$}
+(\leandecl{IsClopenX}{137}) if and only if
+\begin{enumerate}[label=\textup{(C\arabic*)},leftmargin=2.8em]
+  \item\label{it:c1} if $w_\infty \in S$, there exists $N \in \N$ such that
+    $w_n \in S$ for all $n \ge N$;
+  \item\label{it:c2} if $w_\infty \notin S$, there exists $N \in \N$ such that
+    $w_n \notin S$ for all $n \ge N$;
+  \item\label{it:c3} if $z_\infty \in S$, there exists $M \in \N$ such that
+    $z_k \in S$ for all $k \ge M$;
+  \item\label{it:c4} if $z_\infty \notin S$, there exists $M \in \N$ such that
+    $z_k \notin S$ for all $k \ge M$.
+\end{enumerate}
+Likewise, a subset $S \subseteq Y$ is \emph{clopen in $Y$}
+(\leandecl{IsClopenY}{310}) if and only if it satisfies \ref{it:c1},
+\ref{it:c2}, and the odd-indexed conditions:
+\begin{enumerate}[label=\textup{(C\arabic*$'$)},start=3,leftmargin=2.8em]
+  \item\label{it:c3p} if $z_\infty \in S$, there exists $M \in \N$ such that
+    $z_k \in S$ for all odd $k \ge M$;
+  \item\label{it:c4p} if $z_\infty \notin S$, there exists $M \in \N$ such
+    that $z_k \notin S$ for all odd $k \ge M$.
+\end{enumerate}
+
+A subset $S \subseteq X$ is an \emph{upset of $X$} (\leandecl{IsUpsetX}{134})
+if $x \in S$ and $x \preceq y$ imply $y \in S$, and a subset $S \subseteq Y$
+is an \emph{upset of $Y$} (\leandecl{IsUpsetY}{307}) if $x \in S$ and
+$x \preceq y$ imply $y \in S$ (since $Y$ is an upset of $X$, every such $y$
+already lies in $Y$). Define
+\[
+  A_0 := \{S \subseteq X : S \text{ is a clopen upset of } X\},
+  \qquad
+  B_0 := \{S \subseteq Y : S \text{ is a clopen upset of } Y\},
+\]
+ordered by inclusion $\subseteq$ (\leandecl{ClopUpX}{259} and
+\leandecl{ClopUpY}{431}). For $S, T \subseteq X$ and $S', T' \subseteq Y$,
+define the operations (\leandecl{himpSetX}{143} and \leandecl{himpSetY}{316})
+\begin{align*}
+  S \Rightarrow_X T
+    &:= \{x \in X : \forall y \in X,\;
+          (x \preceq y \text{ and } y \in S) \implies y \in T\},\\
+  S' \Rightarrow_Y T'
+    &:= \{x \in Y : \forall y \in Y,\;
+          (x \preceq y \text{ and } y \in S') \implies y \in T'\}.
+\end{align*}
+
+\begin{proposition}[Heyting algebra structures and surjective restriction]\label{prop:heyt}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item The posets $(A_0, \subseteq, \cup, \cap, X, \emptyset, \Rightarrow_X)$
+    and $(B_0, \subseteq, \cup, \cap, Y, \emptyset, \Rightarrow_Y)$ are
+    Heyting algebras, with pseudocomplements
+    $\neg_X S = S \Rightarrow_X \emptyset$ and
+    $\neg_Y S' = S' \Rightarrow_Y \emptyset$.
+  \item The restriction map $q_0 \colon A_0 \to B_0$ defined by
+    $q_0(U) := U \cap Y$ \textup{(}\leandecl{resHom0}{482}\textup{)} is a
+    surjective Heyting algebra homomorphism
+    \textup{(}\leandecl{resHom0\lu{}surjective}{502}\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Plainly $\emptyset, X \in A_0$, and finite unions and intersections
+preserve upward closure and \ref{it:c1}--\ref{it:c4}
+(\leandecl{isClopenX\lu{}union}{210} and \leandecl{isClopenX\lu{}inter}{232}),
+taking $\max(N_1, N_2)$ or $\max(M_1, M_2)$ when intersecting two tails. Fix
+$S, T \in A_0$ and set $H := S \Rightarrow_X T$. Transitivity of $\preceq$
+implies that $H$ is an upset of $X$ (\leandecl{isUpsetX\lu{}himp}{146}).
+Observe also (\leandecl{exists\lu{}w\lu{}diff\lu{}of\lu{}wInf}{149}) that if
+$w_\infty \in S \setminus T$, then \ref{it:c1} for $S$ and \ref{it:c2} for $T$
+yield $N_1, N_2 \in \N$ such that $w_j \in S \setminus T$ for
+$j := \max(N_1, N_2)$. We check \ref{it:c1}--\ref{it:c4} for $H$
+(\leandecl{isClopenX\lu{}himp}{155}):
+\begin{itemize}[leftmargin=1.8em]
+  \item \emph{Condition~\ref{it:c1}.} If $w_\infty \in H$, then for every
+    $n \in \N$ and $y \in X$ with $w_n \preceq y$, we have $y = w_j$ for some
+    $j$, hence $w_\infty \preceq y$, so $y \in S \implies y \in T$. Thus
+    $w_n \in H$ for all $n \ge 0$.
+  \item \emph{Condition~\ref{it:c2}.} If $w_\infty \notin H$, some
+    $y \in S \setminus T$ satisfies $w_\infty \preceq y$, so $y = w_j$ or
+    $y = w_\infty$. In either case there exists $j \in \N$ with
+    $w_j \in S \setminus T$. For every $n \ge j + 3$, we have $n \ge 3$ and
+    $j + 2 \le n$, hence $w_n \preceq w_j$ and $w_n \notin H$.
+  \item \emph{Condition~\ref{it:c3}.} Assume $z_\infty \in H$. If
+    $z_\infty \in S$, then $z_\infty \in T$ by reflexivity, so \ref{it:c3} for
+    $T$ gives $M$ with $z_k \in T$ for all $k \ge M$; if $z_\infty \notin S$,
+    \ref{it:c4} for $S$ gives $M$ with $z_k \notin S$ for all $k \ge M$. In
+    both cases $z_k \in S \implies z_k \in T$ for all $k \ge M$. For any
+    $k \ge M$ and $y \in S$ with $z_k \preceq y$, either $y = z_k$ (so
+    $y \in T$) or $y \in \{c\} \cup \{w_j : j \in \N\}$ (so
+    $z_\infty \preceq y$, hence $y \in T$ since $z_\infty \in H$). Therefore
+    $z_k \in H$ for all $k \ge M$.
+  \item \emph{Condition~\ref{it:c4}.} Assume $z_\infty \notin H$ and choose
+    $y \in S \setminus T$ with $z_\infty \preceq y$. If $y = w_j$, then every
+    $k \ge j$ satisfies $k + 3 \ge 3$ and $j + 2 \le k + 3$, so
+    $z_k \preceq w_j$ and $z_k \notin H$. If $y = w_\infty$, choosing $j$ with
+    $w_j \in S \setminus T$ as above likewise yields $z_k \notin H$ for all
+    $k \ge j$. If $y = c$, then $z_k \preceq c$ gives $z_k \notin H$ for all
+    $k \ge 0$. If $y = z_\infty$, \ref{it:c3} for $S$ and \ref{it:c4} for $T$
+    give $M_1, M_2$ such that $z_k \in S \setminus T$, and hence
+    $z_k \notin H$, for all $k \ge \max(M_1, M_2)$.
+\end{itemize}
+For $U, V, W \in A_0$, upward closure of $U$ and reflexivity of $\preceq$
+yield $U \cap V \subseteq W \iff U \subseteq (V \Rightarrow_X W)$, making
+$A_0$ a Heyting algebra. The verification for $B_0$
+(\leandecl{isClopenY\lu{}himp}{329}, \leandecl{isClopenY\lu{}union}{384},
+\leandecl{isClopenY\lu{}inter}{404}) is identical, restricting $k$ in
+\ref{it:c3p}--\ref{it:c4p} to odd indices and using Lemma~\ref{lem:pt-poset}
+for upward closure in $Y$.
+
+(2) For $U \in A_0$, $q_0(U) = U \cap Y$ is an upset of $Y$ satisfying
+\ref{it:c1}, \ref{it:c2}, \ref{it:c3p}, and \ref{it:c4p}. Clearly $q_0$
+preserves $\cup$, $\cap$, and $\emptyset$. Given $U, V \in A_0$ and $x \in Y$,
+every $y \in X$ with $x \preceq y$ belongs to $Y$ by Lemma~\ref{lem:pt-poset},
+so $x \in (U \Rightarrow_X V)$ if and only if
+$x \in (q_0(U) \Rightarrow_Y q_0(V))$; thus
+$q_0(U \Rightarrow_X V) = q_0(U) \Rightarrow_Y q_0(V)$ (and $q_0(X) = Y$).
+
+For surjectivity, let $T \in B_0$. If $z_\infty \in T$, put
+$U := T \cup \{z_k : k \in \N,\; k \equiv 0 \pmod{2}\}$. Since
+$z_\infty \in T$ and $T$ is an upset, $\{c\} \cup R_1 \subseteq T$, so $U$ is
+an upset of $X$; conditions \ref{it:c1}, \ref{it:c2}, and \ref{it:c4} hold
+trivially, \ref{it:c3} holds with the threshold $M$ from \ref{it:c3p} for $T$
+(covering odd $k \ge M$ via $T$ and even $k \ge M$ by definition), and
+$U \cap Y = T$. If $z_\infty \notin T$, put $U := T \subseteq X$. Since $Y$ is
+an upset of $X$, $U$ is an upset of $X$; conditions \ref{it:c1}--\ref{it:c3}
+are immediate, \ref{it:c4} holds with the threshold $M$ from \ref{it:c4p} for
+$T$ (since $T \subseteq Y$ excludes all even-indexed $z_k$), and again
+$U \cap Y = T$.
+\end{proof}
+
+\section{Rieger--Nishimura Separation Formulas and Two-Generation}\label{sec:rn}
+
+\subsection{Distinguished clopen upsets and formal two-variable terms}\label{subsec:terms}
+
+Define the elements $P_1, P_2, U_* \in A_0$ (\leandecl{gen1X}{537},
+\leandecl{gen2X}{549}, \leandecl{uStarX}{561}) and, for each $k \in \N$, the
+elements $U^{(k)}, V_{(k)} \in A_0$ (\leandecl{uExclX}{579},
+\leandecl{vSingX}{593}) by
+\[
+  P_1 := \{w_1\},
+  \quad
+  P_2 := \{c\},
+  \quad
+  U_* := R_1 \cup \{c\},
+  \quad
+  U^{(k)} := X \setminus \{z_k\},
+  \quad
+  V_{(k)} := U_* \cup \{z_k\}.
+\]
+Each lies in $A_0$: both $w_1$ and $c$ are isolated and maximal; $U_*$ is the
+complement of $\{z_l : l \in \N\} \cup \{z_\infty\}$ and satisfies
+\ref{it:c1}--\ref{it:c4} with thresholds $0$; each $z_k$ is minimal, so
+$U^{(k)}$ is an upset satisfying \ref{it:c3} with $M = k + 1$; and the strict
+upset of $z_k$ lies in $U_*$, so $V_{(k)}$ is an upset satisfying \ref{it:c4}
+with $M = k + 1$. Set also $Q_1 := q_0(P_1) = \{w_1\}$ and
+$Q_2 := q_0(P_2) = \{c\}$ in $B_0$ (\leandecl{gen1Y}{924} and
+\leandecl{gen2Y}{925}).
+
+\begin{lemma}\label{lem:v-himp-ustar}
+For every $k \in \N$, $V_{(k)} \Rightarrow_X U_* = U^{(k)}$ in $A_0$
+\textup{(}\leandecl{vSingX\lu{}himp\lu{}uStarX}{610}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Since $z_k \preceq z_k$ and $z_k \in V_{(k)} \setminus U_*$, we have
+$z_k \notin (V_{(k)} \Rightarrow_X U_*)$. Conversely, if $x \ne z_k$ and
+$x \preceq y$ with $y \in V_{(k)}$, minimality of $z_k$
+(Lemma~\ref{lem:pt-poset}) excludes $y = z_k$, so
+$y \in V_{(k)} \setminus \{z_k\} = U_*$ and hence
+$x \in (V_{(k)} \Rightarrow_X U_*)$.
+\end{proof}
+
+Let $\mathcal{T}_2$ (\leandecl{Form2}{623}) be the inductive set of formal
+two-variable Heyting terms generated by $\mathsf{p}_1, \mathsf{p}_2, \top,
+\bot$ under the binary connectives $\vee, \wedge, \Rightarrow$. For any
+Heyting algebra $H$ and $a_1, a_2 \in H$, let $\lb \varphi \rb_H(a_1, a_2)$
+(\leandecl{eval2}{632}) denote the recursive evaluation of
+$\varphi \in \mathcal{T}_2$ at $(a_1, a_2)$. Every Heyting algebra
+homomorphism $f \colon H \to K$ satisfies
+$f(\lb \varphi \rb_H(a_1, a_2)) = \lb \varphi \rb_K(f(a_1), f(a_2))$
+(\leandecl{map\lu{}eval2}{641}). Abbreviate
+$\lb \varphi \rb_{A_0} := \lb \varphi \rb_{A_0}(P_1, P_2)$
+(\leandecl{evX}{705}) and
+$\lb \varphi \rb_{B_0} := \lb \varphi \rb_{B_0}(Q_1, Q_2) =
+q_0(\lb \varphi \rb_{A_0})$. In any Heyting algebra $H$, define
+$x \Leftrightarrow y := (x \Rightarrow y) \wedge (y \Rightarrow x)$
+(\leandecl{biImp}{653}).
+
+\begin{lemma}[Heyting congruence]\label{lem:congr}
+Let $H$ be a Heyting algebra, let $a_1, a_2, b_1, b_2 \in H$, and set
+$w := (a_1 \Leftrightarrow b_1) \wedge (a_2 \Leftrightarrow b_2)$. For every
+$\varphi \in \mathcal{T}_2$,
+\[
+  w \le \lb \varphi \rb_H(a_1, a_2) \Leftrightarrow
+        \lb \varphi \rb_H(b_1, b_2).
+\]
+\end{lemma}
+
+\begin{proof}
+We induct on $\varphi$ (\leandecl{biImp\lu{}eval2}{672}). The variables
+$\mathsf{p}_1, \mathsf{p}_2$ are the two meet projections of $w$, and
+$\top, \bot$ follow from $y \Leftrightarrow y = \top$. Assume
+$w \le x_1 \Leftrightarrow x_2$ and $w \le y_1 \Leftrightarrow y_2$ in $H$.
+\begin{itemize}[leftmargin=1.8em]
+  \item \emph{Join.} Distributivity gives
+    $w \wedge (x_1 \vee y_1) = (w \wedge x_1) \vee (w \wedge y_1) \le
+    x_2 \vee y_2$, so $w \le (x_1 \vee y_1) \Rightarrow (x_2 \vee y_2)$, and
+    symmetrically $w \le (x_2 \vee y_2) \Rightarrow (x_1 \vee y_1)$.
+  \item \emph{Meet.} From $w \wedge (x_1 \wedge y_1) \le x_2$ and
+    $w \wedge (x_1 \wedge y_1) \le y_2$ we obtain
+    $w \le (x_1 \wedge y_1) \Rightarrow (x_2 \wedge y_2)$, and symmetrically
+    for the reverse implication.
+  \item \emph{Implication} (\leandecl{biImp\lu{}himp\lu{}congr}{656}). Given
+    $w \le u_2 \Rightarrow u_1$ and $w \le v_1 \Rightarrow v_2$, the element
+    $z := w \wedge (u_1 \Rightarrow v_1) \wedge u_2$ satisfies $z \le u_1$,
+    hence $z \le v_1$, hence $z \le v_2$, so two applications of Heyting
+    adjunction yield
+    $w \le (u_1 \Rightarrow v_1) \Rightarrow (u_2 \Rightarrow v_2)$. Applying
+    this to $(x_1, x_2, y_1, y_2)$ and $(x_2, x_1, y_2, y_1)$ gives
+    $w \le (x_1 \Rightarrow y_1) \Leftrightarrow (x_2 \Rightarrow y_2)$.
+    \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{\texorpdfstring{Rieger--Nishimura truth sets and the separation terms $\theta_k$}{Rieger--Nishimura truth sets and the separation terms}}\label{subsec:theta}
+
+\begin{definition}[Rieger--Nishimura and separation terms]\label{def:theta}
+Define the sequence of one-variable terms $r_t \in \mathcal{T}_2$
+($t \in \N$, \leandecl{rnForm}{697}) after Rieger~\cite{Rieger49} and
+Nishimura~\cite{Nishimura60} by $r_0 := \bot$, $r_1 := \mathsf{p}_1$,
+$r_2 := \mathsf{p}_1 \Rightarrow \bot$, and, for every $t \ge 3$,
+\[
+  r_t := \begin{cases}
+    r_{t-1} \vee r_{t-2}, & \text{if $t$ is odd},\\
+    r_{t-2} \Rightarrow r_{t-3}, & \text{if $t$ is even}.
+  \end{cases}
+\]
+Put $\neg \mathsf{p}_2 := \mathsf{p}_2 \Rightarrow \bot$
+(\leandecl{np2Form}{843}) and
+$\mathsf{u}_* := \mathsf{p}_2 \vee \neg \mathsf{p}_2$
+(\leandecl{uStarForm}{846}). For each $k \in \N$, write $m := k + 3$ and set
+(\leandecl{thetaForm}{850})
+\[
+  \theta_k := \bigl(\neg \mathsf{p}_2 \Rightarrow r_{2m}\bigr) \Rightarrow
+    \Bigl(\bigl(\neg \mathsf{p}_2 \Rightarrow r_{2m-1}\bigr)
+      \vee \mathsf{u}_*\Bigr)
+  \in \mathcal{T}_2.
+\]
+\end{definition}
+
+\begin{lemma}[Exact Rieger--Nishimura truth sets on $R_1$]\label{lem:rn-truth}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item For every $n \in \N$, $w_n \notin \lb r_0 \rb_{A_0}$,
+    $w_n \in \lb r_1 \rb_{A_0} \iff n = 1$,
+    $w_n \in \lb r_2 \rb_{A_0} \iff n = 0$,
+    $w_n \in \lb r_3 \rb_{A_0} \iff n < 2$, and
+    $w_n \in \lb r_4 \rb_{A_0} \iff n \in \{1, 2\}$.
+  \item For every integer $m \ge 3$ and every $n \in \N$
+    \textup{(}\leandecl{w\lu{}mem\lu{}rnForm\lu{}pair}{755}\textup{)},
+    \[
+      w_n \in \lb r_{2m-1} \rb_{A_0} \iff n < m,
+      \qquad
+      w_n \in \lb r_{2m} \rb_{A_0} \iff (n \le m - 2 \text{ or } n = m).
+    \]
+  \item For every $t \in \N$, $w_\infty \notin \lb r_t \rb_{A_0}$
+    \textup{(}\leandecl{wInf\lu{}notMem\lu{}rnForm}{823}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Every upper bound of $w_n$ in $X$ has the form $w_j$ with $n \preceq_{\RN} j$.
+
+(1) The cases $r_0$ and $r_1$ are immediate since $P_1 = \{w_1\}$. Because
+$n \preceq_{\RN} 1$ holds precisely for $n \ge 1$, the term
+$r_2 = \mathsf{p}_1 \Rightarrow \bot$ holds at $w_n$ if and only if $n = 0$
+(\leandecl{w\lu{}mem\lu{}rnForm\lu{}two}{708}). Thus $r_3 = r_2 \vee r_1$
+holds at $w_n$ if and only if $n \in \{0, 1\}$, that is, $n < 2$
+(\leandecl{w\lu{}mem\lu{}rnForm\lu{}three}{726}). Since $j = 0$ is the unique
+index with $w_j \in \lb r_2 \rb_{A_0} \setminus \lb r_1 \rb_{A_0}$, the term
+$r_4 = r_2 \Rightarrow r_1$ holds at $w_n$ if and only if
+$n \not\preceq_{\RN} 0$, that is, $n \in \{1, 2\}$
+(\leandecl{w\lu{}mem\lu{}rnForm\lu{}four}{737}).
+
+(2) We induct on $m \ge 3$. When $m = 3$, part~(1) gives
+$w_n \in \lb r_5 \rb_{A_0} = \lb r_4 \vee r_3 \rb_{A_0}$ if and only if
+$n \in \{1, 2\} \cup \{0, 1\} = \{0, 1, 2\}$, so $n < 3$. Moreover, the unique
+$j$ with $w_j \in \lb r_4 \rb_{A_0} \setminus \lb r_3 \rb_{A_0}$ is $j = 2$,
+so $w_n \in \lb r_6 \rb_{A_0} = \lb r_4 \Rightarrow r_3 \rb_{A_0}$ holds if
+and only if $n \not\preceq_{\RN} 2$, which means $n \le 1$ or $n = 3$.
+
+Assume (2) holds for some $m \ge 3$. For $r_{2(m+1)-1} = r_{2m+1} =
+r_{2m} \vee r_{2m-1}$, we have $w_n \in \lb r_{2m+1} \rb_{A_0}$ if and only if
+$(n \le m - 2 \text{ or } n = m)$ or $n < m$, equivalently $n < m + 1$. For
+$r_{2(m+1)} = r_{2m+2} = r_{2m} \Rightarrow r_{2m-1}$, the induction
+hypothesis identifies $j = m$ as the unique index with
+$w_j \in \lb r_{2m} \rb_{A_0} \setminus \lb r_{2m-1} \rb_{A_0}$; hence
+$w_n \in \lb r_{2m+2} \rb_{A_0} \iff n \not\preceq_{\RN} m$. Since $m \ge 3$,
+we have $n \preceq_{\RN} m$ if and only if $n = m$ or $n \ge m + 2$, whose
+negation is $(n \le m - 1 \text{ or } n = m + 1)$.
+
+(3) If $w_\infty \in \lb r_t \rb_{A_0}$, upward closure along
+$w_\infty \preceq w_{t+6}$ yields $w_{t+6} \in \lb r_t \rb_{A_0}$,
+contradicting (1) when $t \le 4$ and (2) when $t \ge 5$.
+\end{proof}
+
+\begin{proposition}[Exact separation of $z_k$]\label{prop:theta}
+For every $k \in \N$, $\lb \theta_k \rb_{A_0} = U^{(k)} = X \setminus \{z_k\}$
+\textup{(}\leandecl{evX\lu{}thetaForm}{886}\textup{)}. Consequently, for every
+$t \in \N$, $\lb \theta_{2t} \rb_{B_0} = Y = \top_{B_0}$
+\textup{(}\leandecl{evY\lu{}thetaForm\lu{}even}{927}\textup{)}.
+\end{proposition}
+
+\begin{proof}
+Since $P_2 = \{c\}$ and $c$ is above $c$, every $z_l$, and $z_\infty$ but
+above no point of $R_1$, we have $\lb \neg \mathsf{p}_2 \rb_{A_0} = R_1$
+(\leandecl{mem\lu{}evX\lu{}np2}{855}) and therefore
+$\lb \mathsf{u}_* \rb_{A_0} = \{c\} \cup R_1 = U_*$
+(\leandecl{evX\lu{}uStarForm}{867}). For any $l, t \in \N$, the intersection
+of the principal upset of $z_l$ with $R_1$ is
+$\{w_j : l + 3 \preceq_{\RN} j\}$, which is the principal upset of $w_{l+3}$
+in $X$; by upward closure of $\lb r_t \rb_{A_0}$,
+\[
+  z_l \in \lb \neg \mathsf{p}_2 \Rightarrow r_t \rb_{A_0}
+    \iff w_{l+3} \in \lb r_t \rb_{A_0}
+\]
+(\leandecl{z\lu{}mem\lu{}himp\lu{}np2}{873}). Moreover,
+$z_\infty \notin \lb \neg \mathsf{p}_2 \Rightarrow r_t \rb_{A_0}$
+(\leandecl{zInf\lu{}notMem\lu{}himp\lu{}np2}{882}), because
+$z_\infty \preceq w_\infty \in R_1$ while
+$w_\infty \notin \lb r_t \rb_{A_0}$ by Lemma~\ref{lem:rn-truth}(3).
+
+Fix $k \in \N$, put $m := k + 3 \ge 3$, and write
+$\alpha := \neg \mathsf{p}_2 \Rightarrow r_{2m}$ and
+$\beta := (\neg \mathsf{p}_2 \Rightarrow r_{2m-1}) \vee \mathsf{u}_*$, so that
+$\theta_k = \alpha \Rightarrow \beta$. By Lemma~\ref{lem:rn-truth}(2),
+$w_m \in \lb r_{2m} \rb_{A_0} \setminus \lb r_{2m-1} \rb_{A_0}$; hence
+$z_k \in \lb \alpha \rb_{A_0}$ while $z_k \notin \lb \beta \rb_{A_0}$ (as
+$z_k \notin U_*$), showing $z_k \notin \lb \theta_k \rb_{A_0}$. Conversely,
+let $x \in X \setminus \{z_k\}$ and let $y \in \lb \alpha \rb_{A_0}$ satisfy
+$x \preceq y$. If $y \in U_*$, then
+$y \in \lb \mathsf{u}_* \rb_{A_0} \subseteq \lb \beta \rb_{A_0}$. We cannot
+have $y = z_\infty$, because $z_\infty \notin \lb \alpha \rb_{A_0}$. Finally,
+if $y = z_l$, then $l \ne k$ by minimality of $z_k$; from
+$w_{l+3} \in \lb r_{2m} \rb_{A_0}$ and Lemma~\ref{lem:rn-truth}(2) we get
+$l + 3 \le m - 2$ or $l + 3 = m$, hence $l + 3 < m$ since $l \ne k$, so
+$w_{l+3} \in \lb r_{2m-1} \rb_{A_0}$ and
+$z_l \in \lb \neg \mathsf{p}_2 \Rightarrow r_{2m-1} \rb_{A_0} \subseteq
+\lb \beta \rb_{A_0}$. Thus $\lb \theta_k \rb_{A_0} = U^{(k)}$. For $k = 2t$,
+Proposition~\ref{prop:heyt}(2) yields
+$\lb \theta_{2t} \rb_{B_0} = q_0(U^{(2t)}) = U^{(2t)} \cap Y = Y$ since
+$z_{2t} \notin Y$.
+\end{proof}
+
+\subsection{\texorpdfstring{Two-generation and countability of $A_0$ and $B_0$}{Two-generation and countability of A0 and B0}}\label{subsec:twogen}
+
+\begin{proposition}\label{prop:twogen}
+The evaluation maps $\varphi \mapsto \lb \varphi \rb_{A_0}$ from
+$\mathcal{T}_2$ to $A_0$ \textup{(}\leandecl{evX\lu{}surjective}{1126}\textup{)}
+and $\varphi \mapsto \lb \varphi \rb_{B_0}$ from $\mathcal{T}_2$ to $B_0$
+\textup{(}\leandecl{evY\lu{}surjective}{1230}\textup{)} are surjective. In
+particular, $A_0$ and $B_0$ are countable Heyting algebras generated by
+$\{P_1, P_2\}$ and $\{Q_1, Q_2\}$, respectively.
+\end{proposition}
+
+\begin{proof}
+For each $k \in \N$, set $\mathsf{v}_k := \theta_k \Rightarrow \mathsf{u}_*$
+(\leandecl{vForm}{940}) and
+$\mathsf{z}_k := (\neg \mathsf{p}_2 \Rightarrow r_{2(k+3)}) \wedge
+\mathsf{v}_k$ (\leandecl{zPrinForm}{1088}). By Proposition~\ref{prop:theta},
+$\lb \mathsf{v}_k \rb_{A_0} = U^{(k)} \Rightarrow_X U_* = V_{(k)}$
+(\leandecl{evX\lu{}vForm}{943}): every strict upper bound of $z_k$ belongs to
+$U_*$ while $z_k \notin U^{(k)}$, whereas any $x \ne z_k$ lies in $U^{(k)}$
+and therefore satisfies $x \in (U^{(k)} \Rightarrow_X U_*) \iff x \in U_*$.
+Consequently $\lb \mathsf{z}_k \rb_{A_0}$ equals the principal upset
+${\uparrow}_X(z_k)$ (\leandecl{mem\lu{}evX\lu{}zPrinForm}{1091}): intersecting
+with $V_{(k)}$ eliminates $z_\infty$ and all $z_l$ ($l \ne k$), both $z_k$ and
+$c$ lie in both conjuncts, $w_\infty$ fails the first conjunct by
+Lemma~\ref{lem:rn-truth}(3), and $w_j$ belongs to the first conjunct if and
+only if $w_j \in \lb r_{2(k+3)} \rb_{A_0}$, which by
+Lemma~\ref{lem:rn-truth}(2) is equivalent to $j \le k + 1$ or $j = k + 3$,
+that is, $z_k \preceq w_j$.
+
+Next, for any $U \in A_0$ and $N \in \N$ such that $w_n \notin U$ for all
+$n \ge N$, there exists $t \in \N$ with
+$w_n \in \lb r_t \rb_{A_0} \iff w_n \in U$ for all $n \in \N$
+(\leandecl{exists\lu{}rnForm\lu{}of\lu{}bdd\lu{}upset}{1018}). By induction on
+$N$, take $t = 0$ when $N = 0$. For $N = m + 1$, if $w_m \notin U$ the
+induction hypothesis applies to $m$; if $w_m \in U$, Lemma~\ref{lem:rn-truth}
+and upward closure of $U$ give:
+\begin{itemize}[leftmargin=1.8em]
+  \item $t = 2$ when $m = 0$;
+  \item $t = 3$ if $w_0 \in U$ and $t = 1$ if $w_0 \notin U$, when $m = 1$;
+  \item $t = 5$ if $w_0 \in U$ and $t = 4$ if $w_0 \notin U$, when $m = 2$
+    (since $w_2 \preceq w_1$ forces $w_1 \in U$);
+  \item $t = 2(m + 1) - 1$ if $w_{m-1} \in U$ and $t = 2m$ if
+    $w_{m-1} \notin U$, when $m \ge 3$ (since $w_m \preceq w_j$ forces
+    $w_j \in U$ for all $j \le m - 2$).
+\end{itemize}
+
+Given an arbitrary $U \in A_0$, three exhaustive cases arise (using finite
+meets and finite joins in $\mathcal{T}_2$,
+\leandecl{mem\lu{}evX\lu{}finInf}{962} and
+\leandecl{mem\lu{}evX\lu{}finSup}{990}, with the empty meet $\top$ and the
+empty join $\bot$):
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \emph{$z_\infty \in U$.} Upward closure gives $U_* \subseteq U$, and
+    \ref{it:c3} yields $M$ with $z_k \in U$ for all $k \ge M$, so
+    $U = \bigcap_{k < M,\, z_k \notin U} U^{(k)} =
+    \lb \bigwedge_{k < M,\, z_k \notin U} \theta_k \rb_{A_0}$.
+  \item \emph{$z_\infty \notin U$ and $w_\infty \in U$.} Upward closure gives
+    $R_1 \subseteq U$, and \ref{it:c4} yields $M$ with $z_k \notin U$ for all
+    $k \ge M$. If $c \in U$, then
+    $U = \lb \mathsf{u}_* \vee \bigvee_{k < M,\, z_k \in U} \mathsf{v}_k
+    \rb_{A_0}$; if $c \notin U$, then no $z_k$ lies in $U$ (as
+    $z_k \preceq c$), so $U = R_1 = \lb \neg \mathsf{p}_2 \rb_{A_0}$.
+  \item \emph{$z_\infty \notin U$ and $w_\infty \notin U$.} Conditions
+    \ref{it:c2} and \ref{it:c4} give $N, M$ such that $w_n \notin U$ for
+    $n \ge N$ and $z_k \notin U$ for $k \ge M$. Choosing $t$ as above and
+    putting $\varphi_w := r_t \wedge \neg \mathsf{p}_2$,
+    Lemma~\ref{lem:rn-truth}(3) gives
+    $\lb \varphi_w \rb_{A_0} = U \cap \{w_n : n \in \N\}$. If $c \notin U$,
+    then $U = \lb \varphi_w \rb_{A_0}$; if $c \in U$, then
+    ${\uparrow}_X(z_k) \subseteq U$ for every $z_k \in U$, so
+    $U = \lb \varphi_w \vee \mathsf{p}_2 \vee
+    \bigvee_{k < M,\, z_k \in U} \mathsf{z}_k \rb_{A_0}$.
+\end{enumerate}
+
+This proves surjectivity for $A_0$ (and hence generation by $\{P_1, P_2\}$,
+\leandecl{eval2\lu{}mem\lu{}closed}{1236}). For $V \in B_0$, choose
+$U \in A_0$ with $q_0(U) = V$ by Proposition~\ref{prop:heyt}(2) and
+$\varphi \in \mathcal{T}_2$ with $\lb \varphi \rb_{A_0} = U$; then
+$\lb \varphi \rb_{B_0} = q_0(\lb \varphi \rb_{A_0}) = V$. Finally,
+$\mathcal{T}_2$ admits an explicit surjection from $\N$ via triangular Cantor
+pairing $\pi(a, b) = (a + b)(a + b + 1)/2 + b$ and depth-bounded term decoding
+(\leandecl{pair0}{1260}, \leandecl{formsEnum}{1304},
+\leandecl{form2\lu{}enum\lu{}surjective}{1379}), so both $A_0$ and $B_0$ are
+countable.
+\end{proof}
+
+\section{\texorpdfstring{Binary Coproducts and Proof of Theorem~\ref{thm:main}}{Binary Coproducts and Proof of Theorem 1.2}}\label{sec:coprod}
+
+\subsection{\texorpdfstring{Universe lifting and binary coproducts in $\HeytAlg_u$}{Universe lifting and binary coproducts in HeytAlg}}\label{subsec:coprod}
+
+For an arbitrary universe $u$, wrapping $A_0$ and $B_0$ in a one-field
+universe lift $\Lift_u$ (\leandecl{LiftHA}{1385}) with operations transported
+componentwise (\leandecl{liftHom}{1412} and \leandecl{upHom}{1420}) produces
+bundled objects $A, B \in \HeytAlg_u$ (\leandecl{objA}{1427} and
+\leandecl{objB}{1430}) isomorphic to $A_0$ and $B_0$, along with the lifted
+surjective homomorphism $q \colon A \twoheadrightarrow B$
+(\leandecl{resMor}{1433}). To keep notation light, we identify elements of $A$
+and $B$ with the corresponding elements of $A_0$ and $B_0$.
+
+\begin{lemma}[Binary coproducts in $\HeytAlg_u$]\label{lem:coprod}
+Every pair of objects $A_1, A_2 \in \HeytAlg_u$ possesses a colimit binary
+cofan in $\HeytAlg_u$ \textup{(}\leandecl{coprodCofan}{1533} and
+\leandecl{coprodIsColimit}{1546}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Let $\mathcal{F}(A_1, A_2)$ (\leandecl{CoprodTerm}{1438}) be the inductive
+type in universe~$u$ of formal Heyting terms built from generators $\inl(a)$
+($a \in A_1$) and $\inr(b)$ ($b \in A_2$), constants $\top, \bot$, and binary
+connectives $\vee, \wedge, \Rightarrow$. For every $H \in \HeytAlg_u$ and pair
+of morphisms $f \colon A_1 \to H$, $g \colon A_2 \to H$, write
+$\ev_{f,g} \colon \mathcal{F}(A_1, A_2) \to H$ (\leandecl{coprodEval}{1447})
+for the recursive evaluation. Define a preorder $\sqsubseteq$ on
+$\mathcal{F}(A_1, A_2)$ (\leandecl{coprodLe}{1457}) by setting
+$s \sqsubseteq t$ if and only if $\ev_{f,g}(s) \le \ev_{f,g}(t)$ for all
+$H \in \HeytAlg_u$ and all morphisms $f \colon A_1 \to H$,
+$g \colon A_2 \to H$, and define $s \sim t$ when $s \sqsubseteq t$ and
+$t \sqsubseteq s$ (\leandecl{coprodSetoid}{1460}). Note that $\sqsubseteq$ is
+a proposition quantifying over universe~$u$, while the quotient
+$C := \mathcal{F}(A_1, A_2)/{\sim}$ (\leandecl{CoprodCarrier}{1469}) stays in
+universe~$u$.
+
+By monotonicity of $\vee$ and $\wedge$ and variance of $\Rightarrow$ in every
+$H$, the relation $\sim$ is a congruence for all Heyting operations, and the
+induced partial order $[s] \le [t] \iff s \sqsubseteq t$ makes $C$ a Heyting
+algebra because every Heyting identity and the adjunction
+$[r] \wedge [s] \le [t] \iff [r] \le ([s] \Rightarrow [t])$ hold pointwise at
+each triple $(H, f, g)$. The canonical maps $\iota_1(a) := [\inl(a)]$ and
+$\iota_2(b) := [\inr(b)]$ (\leandecl{coprodInl}{1509} and
+\leandecl{coprodInr}{1521}) are Heyting algebra homomorphisms because every
+$f$ and $g$ preserves $\vee, \wedge, \bot, \Rightarrow$. For any test object
+$T \in \HeytAlg_u$ and morphisms $f \colon A_1 \to T$, $g \colon A_2 \to T$,
+instantiating $s \sim t$ at $(T, f, g)$ descends $\ev_{f,g}$ to a Heyting
+algebra homomorphism $d \colon C \to T$ (\leandecl{coprodDesc}{1536}) with
+$d \circ \iota_1 = f$ and $d \circ \iota_2 = g$, and any morphism
+$m \colon C \to T$ with $m \circ \iota_1 = f$ and $m \circ \iota_2 = g$ equals
+$d$ on every class $[t]$ by structural induction on $t$. Thus
+$(C, \iota_1, \iota_2)$ is a colimit binary cofan of $A_1$ and $A_2$ in
+$\HeytAlg_u$.
+\end{proof}
+
+\subsection{Simultaneous failure of left and right adjoints}\label{subsec:proof}
+
+Fix an arbitrary colimit binary cofan $(C, \iota_A, \iota_B)$ of $(A, B)$ in
+$\HeytAlg_u$, and define the synchronization element
+(\leandecl{witnessElem}{1566})
+\[
+  w := \bigl(\iota_A(P_1) \Leftrightarrow \iota_B(Q_1)\bigr) \wedge
+       \bigl(\iota_A(P_2) \Leftrightarrow \iota_B(Q_2)\bigr) \in C.
+\]
+
+\begin{lemma}[Upper bounds of $w$ from $A$]\label{lem:witness}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item For every $t \in \N$, $w \le \iota_A(U^{(2t)})$ in $C$
+    \textup{(}\leandecl{witnessElem\lu{}le\lu{}uExcl}{1569}\textup{)}.
+  \item For every $U \in A_0$, if $w \le \iota_A(U)$ in $C$, then
+    $Y \subseteq U$
+    \textup{(}\leandecl{subset\lu{}inY\lu{}of\lu{}witnessElem\lu{}le}{1588}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Applying Lemma~\ref{lem:congr} in $C$ to $\theta_{2t}$ at
+$a_i = \iota_A(P_i)$ and $b_i = \iota_B(Q_i)$ ($i = 1, 2$), and using that
+$\iota_A$ and $\iota_B$ are Heyting algebra homomorphisms together with
+Proposition~\ref{prop:theta}, we obtain
+\begin{align*}
+  w &\le \lb \theta_{2t} \rb_C\bigl(\iota_A(P_1), \iota_A(P_2)\bigr)
+         \Leftrightarrow
+         \lb \theta_{2t} \rb_C\bigl(\iota_B(Q_1), \iota_B(Q_2)\bigr)\\
+    &= \iota_A\bigl(\lb \theta_{2t} \rb_{A_0}\bigr) \Leftrightarrow
+       \iota_B\bigl(\lb \theta_{2t} \rb_{B_0}\bigr)
+     = \iota_A(U^{(2t)}) \Leftrightarrow \top_C
+     \le \iota_A(U^{(2t)}),
+\end{align*}
+since $(u \Leftrightarrow \top_C) \le (\top_C \Rightarrow u) = u$ in every
+Heyting algebra.
+
+(2) By the colimit universal property of $(C, \iota_A, \iota_B)$, there exists
+a unique morphism $h \colon C \to B$ satisfying $h \circ \iota_A = q$ and
+$h \circ \iota_B = \id_B$. Since $h$ preserves $\wedge$ and $\Rightarrow$ and
+$h(\iota_A(P_i)) = q(P_i) = Q_i = h(\iota_B(Q_i))$ for $i = 1, 2$, we have
+\[
+  h(w) = (Q_1 \Leftrightarrow Q_1) \wedge (Q_2 \Leftrightarrow Q_2)
+       = \top_B \wedge \top_B = \top_B.
+\]
+Hence $w \le \iota_A(U)$ implies
+$\top_B = h(w) \le h(\iota_A(U)) = q(U)$, meaning $Y \subseteq U \cap Y$ and
+therefore $Y \subseteq U$.
+\end{proof}
+
+\begin{remark}\label{rem:exact-filter}
+Lemma~\ref{lem:witness} in fact characterizes $\{U \in A_0 : w \le
+\iota_A(U)\}$ completely: if $Y \subseteq U$ with $U \in A_0$, then
+$z_\infty \in U$, so by \ref{it:c3} the complement $X \setminus U$ is a finite
+subset of $\{z_{2t} : t \in \N\}$; thus $U$ is a finite intersection of sets
+$U^{(2t)}$, yielding $w \le \iota_A(U)$ by Lemma~\ref{lem:witness}(1). Hence
+$w \le \iota_A(U) \iff Y \subseteq U$ for all $U \in A_0$.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:mo}]
+Take $A, B \in \HeytAlg_u$ and $q \colon A \twoheadrightarrow B$ as in
+Section~\ref{subsec:coprod}. Surjectivity of $q$, countability of $A$ and $B$,
+and two-generation of $A$ and $B$ follow from Propositions~\ref{prop:heyt}(2)
+and~\ref{prop:twogen}, and property~(1) holds by Lemma~\ref{lem:coprod}. Let
+$(C, \iota_A, \iota_B)$ be any colimit binary cofan of $(A, B)$ in
+$\HeytAlg_u$.
+
+\emph{Failure of the left adjoint}
+(\leandecl{inl\lu{}no\lu{}left\lu{}adjoint}{1619}). Suppose for contradiction
+that $\ell \colon C \to A$ satisfies $\ell(x) \le a \iff x \le \iota_A(a)$ for
+all $x \in C$ and $a \in A$, and let $U_0 \in A_0$ represent $\ell(w)$. From
+$\ell(w) \le \ell(w)$ we get $w \le \iota_A(U_0)$, so $Y \subseteq U_0$ by
+Lemma~\ref{lem:witness}(2) and in particular $z_\infty \in U_0$. Condition
+\ref{it:c3} for $U_0$ yields $M \in \N$ with $z_k \in U_0$ for all $k \ge M$;
+specializing to $k = 2M \ge M$ gives $z_{2M} \in U_0$. Yet
+$w \le \iota_A(U^{(2M)})$ by Lemma~\ref{lem:witness}(1), hence
+$\ell(w) \le U^{(2M)}$, that is, $U_0 \subseteq X \setminus \{z_{2M}\}$ and
+$z_{2M} \notin U_0$, a contradiction.
+
+\emph{Failure of the right adjoint}
+(\leandecl{inl\lu{}no\lu{}right\lu{}adjoint}{1632}). Suppose for contradiction
+that $r \colon C \to A$ satisfies $\iota_A(a) \le x \iff a \le r(x)$ for all
+$a \in A$ and $x \in C$. Set $w' := w \Rightarrow \iota_A(U_*) \in C$, and let
+$V_0 \in A_0$ represent $r(w')$. For every $t \in \N$,
+Lemmas~\ref{lem:witness}(1) and~\ref{lem:v-himp-ustar} together with
+preservation of $\Rightarrow$ by $\iota_A$ yield
+\[
+  w \le \iota_A(U^{(2t)})
+    = \iota_A\bigl(V_{(2t)} \Rightarrow_X U_*\bigr)
+    = \iota_A(V_{(2t)}) \Rightarrow \iota_A(U_*).
+\]
+By commutativity of $\wedge$ and Heyting adjunction in $C$, this gives
+$\iota_A(V_{(2t)}) \le (w \Rightarrow \iota_A(U_*)) = w'$, and hence
+$V_{(2t)} \subseteq V_0$ via $\iota_A \dashv r$. Because
+$z_{2t} \in V_{(2t)}$, we obtain $z_{2t} \in V_0$ for every $t \in \N$. This
+forces $z_\infty \in V_0$: otherwise \ref{it:c4} for $V_0$ would furnish
+$M \in \N$ with $z_k \notin V_0$ for all $k \ge M$, contradicting
+$z_{2M} \in V_0$. Now $r(w') \le r(w')$ gives
+$\iota_A(V_0) \le w' = w \Rightarrow \iota_A(U_*)$, which rearranges by
+Heyting adjunction and preservation of $\Rightarrow$ to
+\[
+  w \le \iota_A(V_0) \Rightarrow \iota_A(U_*)
+    = \iota_A\bigl(V_0 \Rightarrow_X U_*\bigr).
+\]
+By Lemma~\ref{lem:witness}(2) applied to $V_0 \Rightarrow_X U_* \in A_0$, we
+deduce $z_\infty \in Y \subseteq (V_0 \Rightarrow_X U_*)$. Since
+$z_\infty \preceq z_\infty$ and $z_\infty \in V_0$, it follows that
+$z_\infty \in U_*$, contradicting $z_\infty \notin U_*$.
+
+Corollary~\ref{cor:mo} follows immediately by evaluating the universal
+statement at $(A, B)$ and its colimit binary cofan from
+Lemma~\ref{lem:coprod}. Under Esakia duality~\cite{Esakia74,Esakia19}, if the
+first projection $\pi_A \colon X(A) \times_{\Esa} X(B) \to X(A)$ were open,
+the assignment $W \mapsto \pi_A(W)$ would furnish a left adjoint (and
+$W \mapsto X(A) \setminus {\downarrow}\pi_A(W^{\mathrm{c}})$ a right adjoint)
+to $\iota_A$, contradicting Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+The complete proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:mo} is
+formalized in Lean~4 (\texttt{v4.35.0-rc2}) against
+Mathlib~\cite{Mathlib20} in the single standalone module
+\texttt{Mathoverflow462061.lean} (1,749~lines, 113~declarations: 111~private
+auxiliary declarations and 2~exported universe-polymorphic theorems). Only two
+Mathlib modules are imported:
+\begin{itemize}[leftmargin=1.8em]
+  \item the limits module
+    \texttt{Mathlib.\allowbreak{}CategoryTheory.\allowbreak{}Limits.\allowbreak{}Preserves.\allowbreak{}Shapes.\allowbreak{}BinaryProducts},
+    supplying \texttt{BinaryCofan} and \texttt{IsColimit}, and
+  \item the module
+    \texttt{Mathlib.\allowbreak{}Order.\allowbreak{}Category.\allowbreak{}HeytAlg},
+    supplying \texttt{HeytAlg.\{u\}} and \texttt{HeytingHom}.
+\end{itemize}
+No custom public definitions are introduced: both public theorem statements in
+Table~\ref{tab:public} refer exclusively to standard Mathlib declarations,
+using \texttt{HeytAlg.\{u\}}, \texttt{BinaryCofan}, \texttt{IsColimit},
+\texttt{GaloisConnection}, and \texttt{Function.Surjective}, with
+two-generation stated directly via closure of subsets under $\vee, \wedge,
+\Rightarrow, \top, \bot$. Table~\ref{tab:inventory} summarizes the module
+organization.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exported theorems in namespace \texttt{Mathoverflow462061}.}
+  \label{tab:public}
+  {\small
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Paper result & Public declaration & Line \\
+    \midrule
+    Theorem~\ref{thm:main} &
+      \texttt{exists\_two\_generated\_coproduct\_inl\_no\_left\_no\_right\_adjoint} &
+      \texttt{\#L1675} \\
+    Corollary~\ref{cor:mo} &
+      \texttt{mathoverflow\_462061} &
+      \texttt{\#L1722} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Section-by-section structure of \texttt{Mathoverflow462061.lean}.}
+  \label{tab:inventory}
+  {\small
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Module section & Paper counterpart & Lines & Decls \\
+    \midrule
+    Header and imports & Overview & \texttt{1--58} & 0 \\
+    1.\ Poset \texttt{Pt} and upset \texttt{Y} &
+      Sec.~\ref{subsec:poset} (Lems.~\ref{lem:rnle}, \ref{lem:pt-poset}) &
+      \texttt{59--131} & 11 \\
+    2.\ \texttt{ClopUpX}, \texttt{ClopUpY}, \texttt{resHom0} &
+      Sec.~\ref{subsec:clopup} (Prop.~\ref{prop:heyt}) &
+      \texttt{132--533} & 25 \\
+    3.\ Rieger--Nishimura, generation &
+      Sec.~\ref{sec:rn} (Lems.~\ref{lem:v-himp-ustar}--\ref{lem:rn-truth},
+      Props.~\ref{prop:theta}, \ref{prop:twogen}) &
+      \texttt{534--1382} & 53 \\
+    4.\ Universe lift and coproducts &
+      Sec.~\ref{subsec:coprod} (Lem.~\ref{lem:coprod}) &
+      \texttt{1383--1563} & 17 \\
+    5.\ Adjoint obstructions &
+      Sec.~\ref{subsec:proof} (Lem.~\ref{lem:witness}) &
+      \texttt{1564--1663} & 5 \\
+    6.\ Public theorems, axiom checks &
+      Thm.~\ref{thm:main}, Cor.~\ref{cor:mo} &
+      \texttt{1664--1749} & 2 \\
+    \midrule
+    Total & & \texttt{1--1749} & 113 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+The module compiles without warnings under \texttt{-DwarningAsError=true} and
+the Mathlib standard linter set, with no \texttt{sorry}, no \texttt{decide} or
+\texttt{native\_decide}, and no custom axioms. Both exported theorems are
+verified by \texttt{\#guard\_msgs in \#print axioms} (at \texttt{\#L1738} and
+\texttt{\#L1745}) and by independent kernel replay via \texttt{comparator}
+against the specification in \texttt{Challenge.lean} to depend solely on the
+standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}.
+
+\begin{thebibliography}{99}
+
+\bibitem{Almeida24}
+R.~N. Almeida, \emph{Colimits of {H}eyting algebras through {E}sakia duality},
+  preprint (2024), arXiv:2402.08058.
+
+\bibitem{Bezhanishvili17}
+G.~Bezhanishvili and N.~Bezhanishvili, \emph{Locally finite reducts of
+  {H}eyting algebras and canonical formulas}, Notre Dame J. Formal Logic
+  \textbf{58} (2017), no.~1, 21--45, doi:10.1215/00294527-3691563.
+
+\bibitem{Bezhanishvili24}
+G.~Bezhanishvili and A.~Kornell, \emph{The category of topological spaces and
+  open maps does not have products}, Adv. Math. \textbf{458} (2024), Paper
+  No.~109963, doi:10.1016/j.aim.2024.109963.
+
+\bibitem{Esakia74}
+L.~L. Esakia, \emph{Topological {K}ripke models}, Soviet Math. Dokl.
+  \textbf{15} (1974), 147--151.
+
+\bibitem{Esakia19}
+L.~Esakia, \emph{{H}eyting Algebras: Duality Theory}, translated from the 1985
+  Russian original by A.~Evseev, edited by G.~Bezhanishvili and W.~H.
+  Holliday, Trends in Logic, vol.~50, Springer, Cham, 2019,
+  doi:10.1007/978-3-030-12096-2.
+
+\bibitem{Ghilardi95}
+S.~Ghilardi and M.~Zawadowski, \emph{A sheaf representation and duality for
+  finitely presented {H}eyting algebras}, J. Symbolic Logic \textbf{60}
+  (1995), no.~3, 911--939, doi:10.2307/2275765.
+
+\bibitem{Ghilardi02}
+S.~Ghilardi and M.~Zawadowski, \emph{Sheaves, Games, and Model Completions: A
+  Categorical Approach to Nonclassical Propositional Logics}, Trends in Logic,
+  vol.~14, Kluwer Academic Publishers, Dordrecht, 2002,
+  doi:10.1007/978-94-015-9936-8.
+
+\bibitem{Maksimova77}
+L.~L. Maksimova, \emph{Craig's theorem in superintuitionistic logics and
+  amalgamable varieties of pseudo-{B}oolean algebras}, Algebra and Logic
+  \textbf{16} (1977), no.~6, 427--455, doi:10.1007/BF01670006.
+
+\bibitem{Mathlib20}
+The mathlib Community, \emph{The {L}ean mathematical library}, in
+  \emph{Proceedings of the 9th ACM SIGPLAN International Conference on
+  Certified Programs and Proofs (CPP 2020)}, ACM, New York, 2020,
+  pp.~367--381, doi:10.1145/3372885.3373824.
+
+\bibitem{Nishimura60}
+I.~Nishimura, \emph{On formulas of one variable in intuitionistic
+  propositional calculus}, J. Symbolic Logic \textbf{25} (1960), no.~4,
+  327--331, doi:10.2307/2963526.
+
+\bibitem{Pitts92}
+A.~M. Pitts, \emph{On an interpretation of second order quantification in
+  first order intuitionistic propositional logic}, J. Symbolic Logic
+  \textbf{57} (1992), no.~1, 33--52, doi:10.2307/2275175.
+
+\bibitem{Rieger49}
+L.~Rieger, \emph{On the lattice theory of {B}rouwerian propositional logic},
+  Acta Fac. Rerum Natur. Univ. Carol. \textbf{189} (1949), 1--40.
+
+\bibitem{user713327}
+\texttt{user713327}, \emph{Do coproducts injections of {H}eyting algebras have
+  left and right adjoints?}, MathOverflow question~462061, asked January~12,
+  2024, \url{https://mathoverflow.net/questions/462061}.
+
+\bibitem{vanGool26}
+S.~van~Gool, \emph{Uniform interpolation}, in \emph{Theory and Applications of
+  Craig Interpolation} (B.~ten~Cate, J.~C. Jung, P.~Koopmann, C.~Wernhard, and
+  F.~Wolter, eds.), Ubiquity Press, 2026, pp.~301--328, doi:10.5334/bdg.i;
+  preprint arXiv:2512.15391.
+
+\bibitem{vanGool18}
+S.~van~Gool and L.~Reggio, \emph{An open mapping theorem for finitely
+  copresented {E}sakia spaces}, Topology Appl. \textbf{240} (2018), 69--77,
+  doi:10.1016/j.topol.2018.03.006.
+
+\end{thebibliography}
+
+\end{document}
